@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDCC Risk Management System</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <!-- Navigation Header -->
+    <header class="navbar">
+        <div class="navbar-brand">
+            <h1>PDCC Risk Management</h1>
+        </div>
+        <nav class="navbar-nav">
+            <button class="nav-link active" data-page="dashboard">Dashboard</button>
+            <button class="nav-link" data-page="register">Risk Register</button>
+            <button class="nav-link" data-page="analytics">Analytics</button>
+        </nav>
+    </header>
+
+    <main class="main-content">
+        <!-- Dashboard Page -->
+        <div id="dashboard-page" class="page-content active">
+            <div class="page-header">
+                <h2>Risk Dashboard</h2>
+                <button class="btn btn--primary" onclick="showAddRiskModal()">Add New Risk</button>
+            </div>
+            
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <h3>Total Risks</h3>
+                    <div class="metric-value" id="total-risks">0</div>
+                </div>
+                <div class="metric-card high-priority">
+                    <h3>High Priority</h3>
+                    <div class="metric-value" id="high-priority-risks">0</div>
+                </div>
+                <div class="metric-card overdue">
+                    <h3>Overdue Actions</h3>
+                    <div class="metric-value" id="overdue-risks">0</div>
+                </div>
+                <div class="metric-card mitigated">
+                    <h3>Mitigated</h3>
+                    <div class="metric-value" id="mitigated-risks">0</div>
+                </div>
+            </div>
+
+            <div class="dashboard-content">
+                <div class="dashboard-left">
+                    <div class="card">
+                        <h3>Risk Distribution by Category</h3>
+                        <div class="chart-container" style="position: relative; height: 300px;">
+                            <canvas id="category-chart"></canvas>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <h3>Risk Severity Distribution</h3>
+                        <div class="chart-container" style="position: relative; height: 300px;">
+                            <canvas id="severity-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div class="dashboard-right">
+                    <div class="card">
+                        <h3>Recent Activity</h3>
+                        <div id="recent-activity" class="activity-feed"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Risk Register Page -->
+        <div id="register-page" class="page-content">
+            <div class="page-header">
+                <h2>Risk Register</h2>
+                <button class="btn btn--primary" onclick="showAddRiskModal()">Add New Risk</button>
+            </div>
+            
+            <div class="filters-section">
+                <div class="filters-row">
+                    <input type="text" id="search-input" placeholder="Search risks..." class="form-control">
+                    <select id="category-filter" class="form-control">
+                        <option value="">All Categories</option>
+                    </select>
+                    <select id="status-filter" class="form-control">
+                        <option value="">All Statuses</option>
+                    </select>
+                    <button class="btn btn--secondary" onclick="exportToCSV()">Export CSV</button>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <table id="risks-table" class="risks-table">
+                    <thead>
+                        <tr>
+                            <th data-sort="statementOfIssue">Issue Statement</th>
+                            <th data-sort="category">Category</th>
+                            <th data-sort="businessImpact">Impact</th>
+                            <th data-sort="residualRiskRating">Risk Rating</th>
+                            <th data-sort="owner">Owner</th>
+                            <th data-sort="dueDate">Due Date</th>
+                            <th data-sort="status">Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="risks-tbody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Analytics Page -->
+        <div id="analytics-page" class="page-content">
+            <div class="page-header">
+                <h2>Risk Analytics</h2>
+            </div>
+            
+            <div class="analytics-grid">
+                <div class="card">
+                    <h3>Risk Trends Over Time</h3>
+                    <div class="chart-container" style="position: relative; height: 300px;">
+                        <canvas id="trend-chart"></canvas>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3>Risk by Owner</h3>
+                    <div class="chart-container" style="position: relative; height: 300px;">
+                        <canvas id="owner-chart"></canvas>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3>Overdue Analysis</h3>
+                    <div class="overdue-analysis" id="overdue-analysis"></div>
+                </div>
+                <div class="card">
+                    <h3>Executive Summary</h3>
+                    <div id="executive-summary" class="executive-summary"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Add/Edit Risk Modal -->
+    <div id="risk-modal" class="modal hidden">
+        <div class="modal-backdrop" onclick="closeRiskModal()"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-title">Add New Risk</h3>
+                <button class="modal-close" onclick="closeRiskModal()">&times;</button>
+            </div>
+            <form id="risk-form" class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">Statement of Issue *</label>
+                    <textarea id="statement-of-issue" class="form-control" required rows="3"></textarea>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Business Impact *</label>
+                        <select id="business-impact" class="form-control" required>
+                            <option value="">Select Impact</option>
+                            <option value="High">High</option>
+                            <option value="Medium">Medium</option>
+                            <option value="Low">Low</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Risk Category *</label>
+                        <select id="risk-category" class="form-control" required>
+                            <option value="">Select Category</option>
+                            <option value="Operational">Operational</option>
+                            <option value="Financial">Financial</option>
+                            <option value="Compliance">Compliance</option>
+                            <option value="Strategic">Strategic</option>
+                            <option value="Technology">Technology</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Issue Mitigation</label>
+                    <textarea id="issue-mitigation" class="form-control" rows="2"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Issue Remediation</label>
+                    <textarea id="issue-remediation" class="form-control" rows="2"></textarea>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Residual Risk Rating *</label>
+                        <select id="residual-risk-rating" class="form-control" required>
+                            <option value="">Select Rating</option>
+                            <option value="1">1 - Critical</option>
+                            <option value="2">2 - High</option>
+                            <option value="3">3 - Medium</option>
+                            <option value="4">4 - Low</option>
+                            <option value="5">5 - Very Low</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Status *</label>
+                        <select id="status" class="form-control" required>
+                            <option value="">Select Status</option>
+                            <option value="Open">Open</option>
+                            <option value="In Progress">In Progress</option>
+                            <option value="Mitigated">Mitigated</option>
+                            <option value="Closed">Closed</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Action Required</label>
+                    <textarea id="action-required" class="form-control" rows="2"></textarea>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Risk Owner *</label>
+                        <input type="text" id="risk-owner" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Due Date *</label>
+                        <input type="date" id="due-date" class="form-control" required>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn--secondary" onclick="closeRiskModal()">Cancel</button>
+                    <button type="submit" class="btn btn--primary">Save Risk</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div id="confirm-modal" class="modal hidden">
+        <div class="modal-backdrop" onclick="closeConfirmModal()"></div>
+        <div class="modal-content confirm-modal">
+            <div class="modal-header">
+                <h3>Confirm Action</h3>
+            </div>
+            <div class="modal-body">
+                <p id="confirm-message">Are you sure you want to perform this action?</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn--secondary" onclick="closeConfirmModal()">Cancel</button>
+                <button type="button" class="btn btn--primary" id="confirm-action" onclick="confirmAction()">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
